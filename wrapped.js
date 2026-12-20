@@ -126,8 +126,8 @@
   #wr .wr-tulbad small{font-size:10.5px;opacity:.85;margin-top:5px;font-weight:700}
   @keyframes wrTulp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
   #wr svg.wr-elo{width:100%;margin-top:18px;overflow:visible}
-  #wr .wr-elo path.joon{stroke-dasharray:3000;stroke-dashoffset:3000;animation:wrJoon 2.2s ease forwards .4s}
-  #wr .wr-elo circle{animation:wrTapp 1.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+  #wr .wr-elo path.joon{stroke-dasharray:3000;stroke-dashoffset:3000;animation:wrJoon 7s cubic-bezier(.4,0,.6,1) forwards .6s}
+  #wr .wr-elo circle{opacity:0;animation:wrIn .5s ease forwards 7.4s,wrTapp 1.2s ease-in-out infinite 7.9s;transform-origin:center;transform-box:fill-box}
   @keyframes wrJoon{to{stroke-dashoffset:0}}
   @keyframes wrTapp{50%{transform:scale(1.6)}}
   #wr .wr-kokku{background:rgba(0,0,0,.32);border-radius:26px;padding:22px 18px;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px)}
@@ -136,6 +136,23 @@
   #wr .wr-logo{width:120px;height:120px;animation:wrPorge 1s cubic-bezier(.5,0,.5,1) infinite alternate}
   @keyframes wrPorge{0%{transform:translateY(-26px) rotate(-10deg)}100%{transform:translateY(0) scale(1.06,.94) rotate(8deg)}}
   #wr .wr-vihje{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;font-size:12.5px;font-weight:600;opacity:.8;z-index:3;background:rgba(0,0,0,.28);border-radius:999px;padding:7px 12px}
+  #wr.pausil *{animation-play-state:paused !important}
+  #wr .wr-oota{position:absolute;bottom:calc(58px + env(safe-area-inset-bottom));left:0;right:0;z-index:3;display:none;justify-content:center;pointer-events:none}
+  #wr .wr-oota span{background:#fff;color:#111;font-weight:900;font-size:15px;padding:11px 18px;border-radius:999px;box-shadow:0 8px 30px rgba(0,0,0,.35);
+    animation:wrOota 1.4s ease-in-out infinite}
+  @keyframes wrOota{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+  #wr .wr-race{position:relative;height:225px;margin-top:16px;text-align:left}
+  #wr .wr-rr{position:absolute;left:0;right:0;top:0;height:38px;display:flex;align-items:center;gap:8px;transition:transform .55s cubic-bezier(.3,.8,.3,1),opacity .4s;opacity:0}
+  #wr .wr-rr .rn{width:84px;flex:none;text-align:right;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #wr .wr-rr .bw{flex:1;display:flex;align-items:center;gap:8px;min-width:0}
+  #wr .wr-rr i{display:block;height:30px;border-radius:8px;min-width:6px;transition:width .25s linear;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+  #wr .wr-rr b{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
+  #wr .wr-rkp{font:900 44px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-1px;margin-top:10px;font-variant-numeric:tabular-nums}
+  #wr .wr-kuud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  #wr .wr-kuu{background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 6px;min-width:0}
+  #wr .wr-kuu small{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;opacity:.75;font-weight:800}
+  #wr .wr-kuu b{display:block;font-size:14px;line-height:1.2;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+  #wr .wr-kuu span{font-size:11px;opacity:.75}
   #wr canvas.wr-konf{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
   `;
 
@@ -184,13 +201,13 @@
   yld.id = 'wr';
   yld.innerHTML = `<div class="wr-bg"><div class="wr-laik l1"></div><div class="wr-laik l2"></div><div class="wr-laik l3"></div><div class="wr-tera"></div></div>
     <div class="wr-top"><div class="wr-seg"></div>
-      <div class="wr-pais"><img src="logo-pall.png" alt=""><b>WRAPPED</b><span class="wr-aeg"></span><button class="wr-btn" data-wr="heli">🔊</button><button class="wr-btn" data-wr="sulge">✕</button></div></div>
-    <div class="wr-k"></div><div class="wr-paus"><div style="text-align:center">⏸<div style="font-size:15px;font-weight:800;margin-top:6px">Paus – lase lahti, et jätkata</div></div></div>
-    <div class="wr-vihje">⏸ Hoia sõrme ekraanil – kaart jääb seisma · puuduta paremal = edasi, vasakul = tagasi</div>
-    <canvas class="wr-konf"></canvas>`;
+      <div class="wr-pais"><img src="logo-pall.png" alt=""><b>WRAPPED</b><span class="wr-aeg"></span><button class="wr-btn" data-wr="paus">⏸</button><button class="wr-btn" data-wr="heli">🔊</button><button class="wr-btn" data-wr="sulge">✕</button></div></div>
+    <div class="wr-k"></div><div class="wr-paus"><div style="text-align:center">⏸<div style="font-size:15px;font-weight:800;margin-top:6px">Paus – vajuta ▶ üleval, et jätkata</div></div></div>
+    <div class="wr-vihje">Puuduta paremal = edasi · vasakul = tagasi · ⏸ üleval = paus</div>
+    <div class="wr-oota"><span></span></div><canvas class="wr-konf"></canvas>`;
   document.body.appendChild(yld);
   const $k = yld.querySelector('.wr-k'), $bg = yld.querySelector('.wr-bg'), $seg = yld.querySelector('.wr-seg');
-  const $laigud = yld.querySelectorAll('.wr-laik'), $konf = yld.querySelector('.wr-konf'), $aeg = yld.querySelector('.wr-aeg');
+  const $laigud = yld.querySelectorAll('.wr-laik'), $konf = yld.querySelector('.wr-konf'), $aeg = yld.querySelector('.wr-aeg'), $oota = yld.querySelector('.wr-oota'), $ootaT = yld.querySelector('.wr-oota span');
 
   function ava() {
     W = andmed() || W;
@@ -284,11 +301,13 @@
       if (a.y === 'a' && !absurdVahe) {
         absurdVahe = true;
         kaardid.push(kaart(() => `<div>
-          <div class="wr-ik hupe">🤡</div>
-          <h2>${S('Absurdsed auhinnad', .5)}</h2>
+          <div class="wr-ik hupe">🎲</div>
+          <h2>${S('Muud auhinnad', .5)}</h2>
           ${A('Statistika ei valeta. Ta lihtsalt ütleb asju, mida keegi ei küsinud.', 1.1, 'div', 'wr-tekst')}</div>`, { pt: 'abs', kestus: 7000 }));
       }
+      if (a.t === 'Aasta MVP' && W.mvpRace && Object.keys(W.mvpRace.p).length) kaardid.push(raceKaart());
       kaardid.push(kaart(k => auhindHtml(a, k), { pt: a.y === 'a' ? 'abs' : 'auh', n: a.l.length, kestus: 9000 }));
+      if (a.t === 'Aasta MVP' && W.kuuMvp && W.kuuMvp.length) kaardid.push(kuuMvpKaart());
     });
     kaardid.push(kaart(() => `<div>
       ${A('<img class="wr-logo" src="logo-pall.png" alt="">', 0)}
@@ -298,13 +317,62 @@
       ${A('<button class="wr-nupp hall" data-wr="sulge">Sulge</button>', 1.45)}</div>`, { pt: 'lopp', lopp: true, kestus: 0 }));
     varvid();
   }
+  const RVARVID = ['#ffd700', '#ff9900', '#e8336e', '#8dc63f', '#00b4d8', '#c77dff', '#ffffff', '#ff6a00', '#00e0c6', '#ff4fd8', '#f6b26b', '#93c47d', '#6fa8ff'];
+  let raceKoht = {};
+  function raceKaart() {
+    const R = W.mvpRace, nimed = Object.keys(R.p), D = R.d.length;
+    const RIDA = 44;
+    return kaart(() => `<div>
+      ${A('Aasta MVP võidujooks', 0, 'div', 'wr-ylem')}
+      <h2 style="font-size:30px">${S('Kes juhtis ja millal?', .15)}</h2>
+      ${A(`<div class="wr-rkp" data-rkp>${kp(R.d[0])}</div>`, .4)}
+      ${A(`<div class="wr-race">${nimed.map((n, j) => `<div class="wr-rr" data-n="${esc(n)}"><span class="rn">${esc(n)}</span>
+        <span class="bw"><i style="width:0;background:${RVARVID[j % RVARVID.length]}"></i><b>0</b></span></div>`).join('')}</div>`, .5)}
+      ${A('Ristid kokku aasta algusest – TOP 5 igal hetkel', .7, 'div', 'wr-vaike')}</div>`,
+      { pt: 'auh', kestus: 20000, onShow: () => { raceKoht = {}; }, onTick: (el, q) => {
+        const p = Math.min(1, Math.max(0, (q - 0.08) / 0.75));
+        const f = p * (D - 1), i0 = Math.floor(f), i1 = Math.min(D - 1, i0 + 1), fr = f - i0;
+        const v = {};
+        nimed.forEach(n => { v[n] = R.p[n][i0] + (R.p[n][i1] - R.p[n][i0]) * fr; });
+        // Kleepuv järjestus: koht vahetub alles siis, kui vahe on üle poole risti (viigis ribad ei vilgu)
+        const eel = raceKoht;
+        const jrk = nimed.slice().sort((a, b) => {
+          const d = v[b] - v[a];
+          if (Math.abs(d) > 0.5 || eel[a] === undefined || eel[b] === undefined) return d || a.localeCompare(b, 'et');
+          return eel[a] - eel[b];
+        });
+        raceKoht = {}; jrk.forEach((n, j) => { raceKoht[n] = j; });
+        const max = Math.max(1, v[jrk[0]]);
+        const kpEl = el.querySelector('[data-rkp]'); if (kpEl) kpEl.textContent = kp(R.d[Math.round(f)]);
+        el.querySelectorAll('.wr-rr').forEach(r => {
+          const n = r.dataset.n, koht = jrk.indexOf(n);
+          r.style.transform = `translateY(${Math.min(koht, 5) * RIDA}px)`;
+          r.style.opacity = koht < 5 ? 1 : 0;
+          r.querySelector('i').style.width = (v[n] / max * 78) + '%';
+          r.querySelector('b').textContent = Math.round(v[n]);
+        });
+      } });
+  }
+  function kuuMvpKaart() {
+    const M = W.kuuMvp, tiitlid = {};
+    M.forEach(m => m.n.forEach(n => { tiitlid[n] = (tiitlid[n] || 0) + 1; }));
+    const enim = Object.keys(tiitlid).sort((a, b) => tiitlid[b] - tiitlid[a] || a.localeCompare(b, 'et'));
+    const top = enim.length ? enim.filter(n => tiitlid[n] === tiitlid[enim[0]]) : [];
+    return kaart(() => `<div>
+      ${A('Kuu MVP-d', 0, 'div', 'wr-ylem')}
+      <h2 style="font-size:30px">${S('Iga kuu oma kuningas', .15)}</h2>
+      <div class="wr-kuud">${M.map((m, j) => A(`<small>${KUUD[Number(m.k.slice(5, 7)) - 1]}</small><b>${m.n.map(esc).join(', ') || '–'}</b><span>${m.r} risti</span>`,
+        .5 + j * .22, 'div', 'wr-kuu')).join('')}</div>
+      ${top.length ? A(`Enim tiitleid: <b>${top.map(esc).join(', ')}</b> (${tiitlid[top[0]]}×)`, .8 + M.length * .22, 'div', 'wr-tekst') : ''}</div>`,
+      { pt: 'auh', kestus: 9000 + M.length * 220 });
+  }
   function varvid() { kaardid.forEach((k, m) => { k.pal = PALETID[m % PALETID.length]; }); }
 
   function auhindHtml(a, k) {
     const L = a.l.length;
     return `<div>
       <div class="wr-ik hupe" style="font-size:72px">${a.i}</div>
-      ${A(a.y === 'a' ? 'Absurdne auhind' : 'Aasta auhind', .35, 'div', 'wr-ylem')}
+      ${A(a.y === 'a' ? 'Muu auhind' : 'Aasta auhind', .35, 'div', 'wr-ylem')}
       <h2 style="font-size:32px">${S(a.t, .45)}</h2>
       ${A(esc(a.k), .7, 'div', 'wr-vaike')}
       ${A(`<div class="wr-list">${a.l.map((x, j) => {
@@ -380,7 +448,7 @@
           <div class="wr-suur kesk">${C(x.elo.l)}</div>
           ${A(`${d >= 0 ? '📈 +' : '📉 −'}${Math.abs(d)} aastaga (algus ${x.elo.a})`, .4, 'div', 'wr-kesk')}
           ${A(eloSvg(x.elo), .6)}
-          ${A(`Tipp: <b>${x.elo.t.e}</b> (${kp(x.elo.t.v)})`, 2.4, 'div', 'wr-vaike')}</div>`, { kestus: 12000 }));
+          ${A(`Tipp: <b>${x.elo.t.e}</b> (${kp(x.elo.t.v)})`, 7.6, 'div', 'wr-vaike')}</div>`, { kestus: 14000 }));
       }
       if (x.pp) {
         k.push(mk(() => `<div>
@@ -539,6 +607,8 @@
     $taitub = segmendid();
     aeg = { algus: performance.now(), kulunud: 0, paus: false };
     yld.classList.remove('pausil');
+    yld.querySelector('[data-wr="paus"]').textContent = '⏸';
+    if (heli && heli.paused && !vaigista && !k.start) heli.play().catch(() => { });
     yld.querySelector('[data-wr="heli"]').textContent = vaigista ? '🔇' : '🔊';
     yld.querySelector('.wr-vihje').style.display = k.start || k.valik || k.arva || k.lopp || k.kokku ? 'none' : '';
   }
@@ -560,8 +630,12 @@
       if (k.n && k.s < k.n && t >= k.jargmine) avaKoht(k);
       const kestus = kaardiKestus(k);
       if (!kestus) $aeg.textContent = '';
+      const ootab = !kestus && !k.start && !k.valik && !k.lopp && !(k.n && k.s < k.n);
+      $oota.style.display = ootab ? 'flex' : 'none';
+      if (ootab) $ootaT.textContent = k.kokku ? '👆 Puuduta – edasi aasta auhindade juurde' : '👆 Puuduta, et jätkata';
       if (kestus) {
         const q = Math.min(1, (aeg.kulunud + t - aeg.algus) / kestus);
+        if (k.onTick) k.onTick($k, q);
         if ($taitub) $taitub.style.width = (q * 100) + '%';
         $aeg.textContent = Math.max(0, Math.ceil((1 - q) * kestus / 1000)) + ' s';
         if (q >= 1 && i < kaardid.length - 1) { i++; naita(); }
@@ -572,9 +646,11 @@
   function paus(jah) {
     if (jah === aeg.paus) return;
     const t = performance.now();
-    if (jah) { aeg.kulunud += t - aeg.algus; aeg.paus = true; yld.classList.add('pausil'); if (heli) heli.volume = 0.35; }
+    const nupp = yld.querySelector('[data-wr="paus"]');
+    if (nupp) nupp.textContent = jah ? '▶' : '⏸';
+    if (jah) { aeg.kulunud += t - aeg.algus; aeg.paus = true; yld.classList.add('pausil'); if (heli) heli.pause(); }
     else {
-      aeg.algus = t; aeg.paus = false; yld.classList.remove('pausil'); if (heli) heli.volume = 0.85;
+      aeg.algus = t; aeg.paus = false; yld.classList.remove('pausil'); if (heli && !vaigista) heli.play().catch(() => { });
       const k = kaardid[i]; if (k.n && k.s < k.n) k.jargmine = t + 500;
     }
   }
@@ -623,14 +699,11 @@
   const interaktiivne = e => e.target.closest('[data-wr], select, button, option');
   yld.addEventListener('pointerdown', e => {
     if (interaktiivne(e)) return;
-    vajutus = { x: e.clientX, hoitud: false };
-    vajutus.taimer = setTimeout(() => { if (vajutus) { vajutus.hoitud = true; paus(true); } }, 230);
+    vajutus = { x: e.clientX };
   });
   const lahti = e => {
     if (!vajutus) return;
-    clearTimeout(vajutus.taimer);
     const v = vajutus; vajutus = null;
-    if (v.hoitud) { paus(false); return; }
     if (e.type === 'pointercancel') return;
     if (v.x < innerWidth * 0.3) tagasi(); else edasi();
   };
@@ -644,7 +717,8 @@
     if (!b) return;
     const a = b.dataset.wr;
     if (a === 'sulge') return sulge();
-    if (a === 'heli') { vaigista = !vaigista; if (heli) { if (vaigista) heli.pause(); else heli.play().catch(() => { }); } b.textContent = vaigista ? '🔇' : '🔊'; return; }
+    if (a === 'paus') return paus(!aeg.paus);
+    if (a === 'heli') { vaigista = !vaigista; if (heli) { if (vaigista || aeg.paus) heli.pause(); else heli.play().catch(() => { }); } b.textContent = vaigista ? '🔇' : '🔊'; return; }
     if (a === 'alusta') { mangi(); i = 1; naita(); return; }
     if (a === 'nimi') { const v = document.getElementById('wrNimi').value; if (!v) return; return valiNimi(v); }
     if (a === 'vahele') { kaardid = kaardid.filter(c => !c.mina); varvid(); i = kaardid.findIndex(c => c.auhAlgus); naita(); return; }
