@@ -2,21 +2,25 @@
  * LakiLakid Wrapped – hooaja kokkuvõte storydena (bänner edetabeli kohal kuni WR_LOPP).
  * Andmed: D.wrapped (Apps Script Wrapped.gs). Lugu: LakiLaki.mp3 samas kaustas.
  * index.html-i lõppu (enne </body>) üks rida:  <script src="wrapped.js"></script>
+ *
+ * Juhtimine: puudutus paremal = edasi, vasakul = tagasi, hoia sõrme = paus. Kaardid liiguvad ise edasi.
  */
 (function () {
   const WR_LOPP = '2027-01-04';            // sel päeval bänner kaob
   const LUGU = 'LakiLaki.mp3';
   const NIMI_KEY = 'lakid-wrapped-nimi';
+  const KESTUS = 10000;                     // tavalise kaardi aeg (ms)
   const KUUD = ['jaanuar', 'veebruar', 'märts', 'aprill', 'mai', 'juuni', 'juuli', 'august', 'september', 'oktoober', 'november', 'detsember'];
   const KL = ['J', 'V', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-  const TAUSTAD = [
-    'linear-gradient(160deg,#ff9900 0%,#b3261e 55%,#2a0a3a 100%)',
-    'linear-gradient(160deg,#1c3f94 0%,#5b2a86 50%,#0d0d0d 100%)',
-    'linear-gradient(160deg,#8dc63f 0%,#1f6f50 50%,#08201a 100%)',
-    'linear-gradient(160deg,#f7941d 0%,#e8336e 55%,#3a0d2e 100%)',
-    'linear-gradient(160deg,#00b4d8 0%,#1c3f94 55%,#0b0f2a 100%)',
-    'linear-gradient(160deg,#ffd700 0%,#ff6a00 50%,#3a1500 100%)',
-    'linear-gradient(160deg,#c77dff 0%,#5a189a 55%,#10002b 100%)'
+  // [taust, laik 1, laik 2, laik 3]
+  const PALETID = [
+    ['#1a0633', '#ff9900', '#e8336e', '#5b2a86'],
+    ['#06102e', '#1c3f94', '#00b4d8', '#8dc63f'],
+    ['#2a0a00', '#ffd700', '#ff6a00', '#e8336e'],
+    ['#03170f', '#8dc63f', '#1f9e6e', '#00b4d8'],
+    ['#22001f', '#ff4fd8', '#7b2ff7', '#ff9900'],
+    ['#00121f', '#00e0c6', '#1c3f94', '#c77dff'],
+    ['#260000', '#ff3b3b', '#ff9900', '#ffd700']
   ];
 
   const css = `
@@ -28,65 +32,111 @@
   .wr-banner i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:34px;animation:wrPulse 1.6s ease-in-out infinite}
   @keyframes wrBg{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
   @keyframes wrPulse{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.15)}}
-  #wr{position:fixed;inset:0;z-index:100;display:none;color:#fff;user-select:none;-webkit-user-select:none;overflow:hidden;
-    font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+
+  #wr{--beat:0;position:fixed;inset:0;z-index:100;display:none;color:#fff;user-select:none;-webkit-user-select:none;overflow:hidden;
+    touch-action:none;font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#000}
   #wr.on{display:block}
-  #wr .wr-bg{position:absolute;inset:0;transition:background .6s}
-  #wr .wr-bg:after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.18),transparent 45%),
-    radial-gradient(circle at 85% 90%,rgba(0,0,0,.35),transparent 55%)}
-  #wr .wr-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;z-index:3;display:flex;align-items:center;gap:10px}
-  #wr .wr-prog{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
-  #wr .wr-prog i{display:block;height:100%;background:#fff;border-radius:4px;transition:width .35s}
-  #wr .wr-btn{width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.28);color:#fff;font-size:17px;cursor:pointer;flex:none}
-  #wr .wr-k{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;
-    padding:calc(64px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
-  #wr .wr-anim>*{opacity:0;transform:translateY(18px);animation:wrIn .55s cubic-bezier(.2,.8,.2,1) forwards}
-  #wr .wr-anim>*:nth-child(2){animation-delay:.12s}#wr .wr-anim>*:nth-child(3){animation-delay:.24s}
-  #wr .wr-anim>*:nth-child(4){animation-delay:.36s}#wr .wr-anim>*:nth-child(5){animation-delay:.48s}
-  #wr .wr-anim>*:nth-child(6){animation-delay:.6s}#wr .wr-anim>*:nth-child(7){animation-delay:.72s}
-  @keyframes wrIn{to{opacity:1;transform:none}}
-  #wr .wr-ylem{font-size:13px;letter-spacing:2px;text-transform:uppercase;opacity:.85;font-weight:700}
-  #wr h2{font:400 34px/1.05 'Graduate',serif;margin:10px 0 6px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
-  #wr .wr-suur{font:800 84px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-3px;margin:6px 0}
-  #wr .wr-kesk{font-size:19px;font-weight:700}
-  #wr .wr-tekst{font-size:16px;opacity:.92;margin-top:8px}
-  #wr .wr-vaike{font-size:12.5px;opacity:.75;margin-top:10px}
-  #wr .wr-ruudud{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  #wr .wr-ruut{background:rgba(0,0,0,.25);border-radius:14px;padding:12px}
-  #wr .wr-ruut b{display:block;font-size:28px;font-weight:800}
-  #wr .wr-ruut small{opacity:.8;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
-  #wr .wr-ik{font-size:64px;line-height:1}
-  #wr .wr-list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
-  #wr .wr-rida{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.28);border-radius:14px;padding:11px 14px;transition:all .4s}
-  #wr .wr-rida .nr{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:rgba(255,255,255,.18);flex:none}
-  #wr .wr-rida.k1 .nr{background:#ffd700;color:#111}#wr .wr-rida.k2 .nr{background:#c0c0c0;color:#111}#wr .wr-rida.k3 .nr{background:#cd7f32;color:#111}
+  #wr .wr-bg{position:absolute;inset:0;overflow:hidden;transition:background-color 1s ease}
+  #wr .wr-laik{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(60px);mix-blend-mode:screen;
+    transition:background-color 1.2s ease;opacity:calc(.55 + var(--beat)*.35)}
+  #wr .wr-laik.l1{left:-30vmax;top:-25vmax;animation:wrL1 14s ease-in-out infinite alternate}
+  #wr .wr-laik.l2{right:-35vmax;top:20vh;animation:wrL2 17s ease-in-out infinite alternate}
+  #wr .wr-laik.l3{left:-10vmax;bottom:-40vmax;animation:wrL3 12s ease-in-out infinite alternate}
+  @keyframes wrL1{to{transform:translate(25vmax,30vmax) scale(1.2)}}
+  @keyframes wrL2{to{transform:translate(-30vmax,-15vmax) scale(.85)}}
+  @keyframes wrL3{to{transform:translate(20vmax,-25vmax) scale(1.15)}}
+  #wr .wr-tera{position:absolute;inset:-50%;opacity:.07;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:wrTera 1s steps(6) infinite}
+  @keyframes wrTera{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-2%)}}
+
+  #wr .wr-top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 10px 0;z-index:5}
+  #wr .wr-seg{display:flex;gap:4px}
+  #wr .wr-seg span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+  #wr .wr-seg span i{display:block;height:100%;width:0;background:#fff}
+  #wr .wr-pais{display:flex;align-items:center;gap:8px;margin-top:9px}
+  #wr .wr-pais img{width:26px;height:26px}
+  #wr .wr-pais b{flex:1;font:400 13px/1 'Graduate',serif;letter-spacing:1px;opacity:.95}
+  #wr .wr-aeg{font-size:12px;font-weight:800;opacity:.85;font-variant-numeric:tabular-nums;min-width:30px;text-align:right}
+  #wr .wr-btn{width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.3);color:#fff;font-size:16px;cursor:pointer;flex:none}
+  #wr .wr-paus{position:absolute;inset:0;z-index:4;display:none;place-items:center;font-size:54px;pointer-events:none;background:rgba(0,0,0,.45);backdrop-filter:blur(3px)}
+  #wr.pausil .wr-paus{display:grid}
+
+  #wr .wr-k{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+    padding:calc(76px + env(safe-area-inset-top)) 22px calc(46px + env(safe-area-inset-bottom));transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+  #wr .wr-k>div{width:100%;max-width:460px}
+  #wr .wr-k.sisse{opacity:0;transform:scale(1.06) translateY(14px);transition:none}
+  #wr .a{opacity:0;transform:translateY(26px);filter:blur(6px);animation:wrIn .7s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes wrIn{to{opacity:1;transform:none;filter:none}}
+  #wr .s{display:inline-block;opacity:0;transform:translateY(.6em) rotate(4deg);animation:wrSona .6s cubic-bezier(.2,1.3,.4,1) forwards}
+  @keyframes wrSona{to{opacity:1;transform:none}}
+
+  #wr .wr-ylem{font-size:12.5px;letter-spacing:3px;text-transform:uppercase;font-weight:800;opacity:.85}
+  #wr h2{font:400 38px/1.05 'Graduate',serif;margin:12px 0 8px;text-shadow:0 4px 20px rgba(0,0,0,.35)}
+  #wr .wr-suur{font:900 clamp(84px,30vw,148px)/.92 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.04em;
+    margin:8px 0 4px;text-shadow:0 8px 40px rgba(0,0,0,.35);transform:scale(calc(1 + var(--beat)*.05));font-variant-numeric:tabular-nums}
+  #wr .wr-suur.kesk{font-size:clamp(56px,19vw,96px)}
+  #wr .wr-kesk{font-size:21px;font-weight:800}
+  #wr .wr-tekst{font-size:17px;opacity:.92;margin-top:12px;line-height:1.4}
+  #wr .wr-vaike{font-size:13px;opacity:.72;margin-top:12px}
+  #wr .wr-ruudud{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px;text-align:center}
+  #wr .wr-ruut{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:14px 10px;backdrop-filter:blur(6px)}
+  #wr .wr-ruut b{display:block;font-size:32px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  #wr .wr-ruut small{opacity:.8;font-size:11px;text-transform:uppercase;letter-spacing:.8px;font-weight:700}
+  #wr .wr-ik{font-size:84px;line-height:1;display:inline-block;filter:drop-shadow(0 10px 25px rgba(0,0,0,.4))}
+  #wr .wr-ik.hupe{animation:wrHupe 1.2s cubic-bezier(.3,1.6,.5,1) both}
+  @keyframes wrHupe{0%{transform:scale(0) rotate(-180deg)}100%{transform:none}}
+
+  #wr .wr-list{margin-top:18px;display:flex;flex-direction:column;gap:9px;text-align:left}
+  #wr .wr-rida{color:#fff;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:16px;
+    padding:11px 14px;transition:background .4s,box-shadow .4s,transform .4s}
+  #wr .wr-rida .nr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:rgba(255,255,255,.18);flex:none}
+  #wr .wr-rida.wk1 .nr{background:#ffd700;color:#111}#wr .wr-rida.wk2 .nr{background:#c0c0c0;color:#111}#wr .wr-rida.wk3 .nr{background:#cd7f32;color:#111}
   #wr .wr-rida .nm{flex:1;min-width:0}
-  #wr .wr-rida .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #wr .wr-rida .nm small{opacity:.85;font-size:12.5px}
-  #wr .wr-rida.peidus{background:rgba(0,0,0,.15)}
-  #wr .wr-rida.peidus .nm b,#wr .wr-rida.peidus .nm small{filter:blur(7px);opacity:.6}
-  #wr .wr-rida.uus{animation:wrPop .5s cubic-bezier(.2,1.4,.4,1)}
-  #wr .wr-rida.k1.lahti{background:rgba(255,215,0,.28);box-shadow:0 0 0 2px #ffd700,0 0 30px rgba(255,215,0,.45)}
-  #wr .wr-rida.mina{box-shadow:0 0 0 2px #fff}
-  @keyframes wrPop{0%{transform:scale(.85)}100%{transform:scale(1)}}
-  #wr .wr-nupp{display:block;width:100%;margin-top:14px;padding:15px;border-radius:999px;border:0;background:#fff;color:#111;
-    font-size:17px;font-weight:800;cursor:pointer}
-  #wr .wr-nupp.hall{background:rgba(0,0,0,.3);color:#fff}
-  #wr select{width:100%;margin-top:16px;padding:14px;border-radius:14px;border:0;font-size:17px;background:rgba(255,255,255,.95);color:#111}
-  #wr .wr-tulbad{display:flex;align-items:flex-end;gap:5px;height:130px;margin-top:20px}
+  #wr .wr-rida .nm b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:filter .5s,opacity .5s}
+  #wr .wr-rida .nm small{opacity:.85;font-size:12.5px;transition:filter .5s,opacity .5s}
+  #wr .wr-rida.peidus .nm b,#wr .wr-rida.peidus .nm small{filter:blur(8px);opacity:.5}
+  #wr .wr-rida.uus{animation:wrPop .55s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes wrPop{0%{transform:scale(.82)}100%{transform:scale(1)}}
+  #wr .wr-rida.trummel{animation:wrTrummel .12s linear infinite}
+  @keyframes wrTrummel{0%{transform:translateX(-2px)}50%{transform:translateX(2px)}100%{transform:translateX(-2px)}}
+  #wr .wr-rida.wk1.lahti{background:rgba(255,215,0,.3);box-shadow:0 0 0 2px #ffd700,0 0 40px rgba(255,215,0,.55);transform:scale(1.03)}
+  #wr .wr-rida.wk1.lahti .nm b{font-size:21px}
+  #wr .wr-rida.mina.lahti{box-shadow:0 0 0 2px #fff,0 0 24px rgba(255,255,255,.4)}
+
+  #wr .wr-nupp{display:block;width:100%;margin-top:14px;padding:16px;border-radius:999px;border:0;background:#fff;color:#111;
+    font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+  #wr .wr-nupp:active{transform:scale(.97)}
+  #wr .wr-nupp.hall{background:rgba(0,0,0,.32);color:#fff;box-shadow:none}
+  #wr select{width:100%;margin-top:18px;padding:15px;border-radius:16px;border:0;font-size:17px;font-weight:700;background:rgba(255,255,255,.95);color:#111;text-align:center}
+  #wr .wr-valik{display:flex;flex-direction:column;gap:10px;margin-top:20px}
+  #wr .wr-valik button{padding:16px;border-radius:18px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff;
+    font-size:20px;font-weight:900;cursor:pointer;transition:all .35s}
+  #wr .wr-valik button.oige{background:#8dc63f;border-color:#8dc63f;color:#111;transform:scale(1.04)}
+  #wr .wr-valik button.vale{background:rgba(224,102,102,.55);border-color:#e06666;opacity:.75}
+  #wr .wr-valik button.hall{opacity:.35}
+  #wr .wr-vastus{max-height:0;overflow:hidden;transition:max-height .6s ease}
+  #wr .wr-vastus.on{max-height:300px}
+
+  #wr .wr-tulbad{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:24px}
   #wr .wr-tulbad div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-  #wr .wr-tulbad i{display:block;width:100%;background:rgba(255,255,255,.35);border-radius:5px 5px 2px 2px;min-height:2px;
-    transform-origin:bottom;animation:wrTulp .8s cubic-bezier(.2,.8,.2,1) both}
-  #wr .wr-tulbad div.parim i{background:#fff}
-  #wr .wr-tulbad small{font-size:10px;opacity:.8;margin-top:4px}
+  #wr .wr-tulbad i{display:block;width:100%;background:rgba(255,255,255,.35);border-radius:6px 6px 2px 2px;min-height:3px;
+    transform-origin:bottom;animation:wrTulp .9s cubic-bezier(.2,.9,.2,1) both}
+  #wr .wr-tulbad div.parim i{background:#fff;box-shadow:0 0 22px rgba(255,255,255,.7)}
+  #wr .wr-tulbad small{font-size:10.5px;opacity:.85;margin-top:5px;font-weight:700}
   @keyframes wrTulp{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-  #wr svg.wr-elo{width:100%;margin-top:16px;overflow:visible}
-  #wr .wr-elo path.joon{stroke-dasharray:2000;stroke-dashoffset:2000;animation:wrJoon 1.8s ease forwards .3s}
+  #wr svg.wr-elo{width:100%;margin-top:18px;overflow:visible}
+  #wr .wr-elo path.joon{stroke-dasharray:3000;stroke-dashoffset:3000;animation:wrJoon 2.2s ease forwards .4s}
+  #wr .wr-elo circle{animation:wrTapp 1.2s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
   @keyframes wrJoon{to{stroke-dashoffset:0}}
-  #wr .wr-kokku{background:rgba(0,0,0,.3);border-radius:22px;padding:20px;border:1px solid rgba(255,255,255,.2)}
-  #wr .wr-kokku h3{margin:0;font:400 26px/1.1 'Graduate',serif}
-  #wr .wr-kokku .lakid{font:400 13px/1 'Graduate',serif;opacity:.9;letter-spacing:1px}
-  #wr .wr-vihje{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;opacity:.6;z-index:2}
+  @keyframes wrTapp{50%{transform:scale(1.6)}}
+  #wr .wr-kokku{background:rgba(0,0,0,.32);border-radius:26px;padding:22px 18px;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px)}
+  #wr .wr-kokku h3{margin:8px 0 0;font:400 30px/1.1 'Graduate',serif}
+  #wr .wr-kokku .lakid{font:400 12px/1 'Graduate',serif;opacity:.9;letter-spacing:2px}
+  #wr .wr-logo{width:120px;height:120px;animation:wrPorge 1s cubic-bezier(.5,0,.5,1) infinite alternate}
+  @keyframes wrPorge{0%{transform:translateY(-26px) rotate(-10deg)}100%{transform:translateY(0) scale(1.06,.94) rotate(8deg)}}
+  #wr .wr-vihje{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:16px;right:16px;text-align:center;font-size:12.5px;font-weight:600;opacity:.8;z-index:3;background:rgba(0,0,0,.28);border-radius:999px;padding:7px 12px}
+  #wr canvas.wr-konf{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none}
   `;
 
   const st = document.createElement('style');
@@ -96,11 +146,19 @@
   const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const kp = v => v ? v.slice(8, 10) + '.' + v.slice(5, 7) : '';
   const pc = (w, g) => g ? Math.round(w / g * 100) + '%' : '–';
-  const eur = x => Math.round(x) + ' €';
-  const mrk = x => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(Math.round(x));
   const tana = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const vibra = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } };
+  const sega = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  /** Loendur: jookseb nullist väärtuseni (a = ees, e = taga). */
+  const C = (v, e, a, kom) => `<span data-c="${v}" data-e="${esc(e || '')}" data-a="${esc(a || '')}" data-k="${kom || 0}">${esc(a || '')}0${esc(e || '')}</span>`;
+  /** Sõnad lendavad ükshaaval sisse. */
+  const S = (t, viide) => esc(t).split(' ').map((w, j) => `<span class="s" style="animation-delay:${(viide || 0) + j * 0.09}s">${w}</span>`).join(' ');
+  /** Element ilmub viitega (sekundites). */
+  const A = (html, viide, tag, klass) => `<${tag || 'div'} class="a ${klass || ''}" style="animation-delay:${viide || 0}s">${html}</${tag || 'div'}>`;
 
   let W = null, kaardid = [], i = 0, heli = null, vaigista = false, nimi = null;
+  let ctx = null, anal = null, sagedus = null;
+  let aeg = { algus: 0, kulunud: 0, paus: false }, rafId = 0;
   try { nimi = localStorage.getItem(NIMI_KEY); } catch (e) { }
 
   // ---------------- BÄNNER ----------------
@@ -121,14 +179,18 @@
   setInterval(kontrolli, 1000);
   kontrolli();
 
-  // ---------------- STORYD ----------------
+  // ---------------- ÜLDINE RAAM ----------------
   const yld = document.createElement('div');
   yld.id = 'wr';
-  yld.innerHTML = `<div class="wr-bg"></div>
-    <div class="wr-top"><div class="wr-prog"><i></i></div><button class="wr-btn" data-wr="heli">🔊</button><button class="wr-btn" data-wr="sulge">✕</button></div>
-    <div class="wr-k"></div><div class="wr-vihje">puuduta paremal = edasi · vasakul = tagasi</div>`;
+  yld.innerHTML = `<div class="wr-bg"><div class="wr-laik l1"></div><div class="wr-laik l2"></div><div class="wr-laik l3"></div><div class="wr-tera"></div></div>
+    <div class="wr-top"><div class="wr-seg"></div>
+      <div class="wr-pais"><img src="logo-pall.png" alt=""><b>WRAPPED</b><span class="wr-aeg"></span><button class="wr-btn" data-wr="heli">🔊</button><button class="wr-btn" data-wr="sulge">✕</button></div></div>
+    <div class="wr-k"></div><div class="wr-paus"><div style="text-align:center">⏸<div style="font-size:15px;font-weight:800;margin-top:6px">Paus – lase lahti, et jätkata</div></div></div>
+    <div class="wr-vihje">⏸ Hoia sõrme ekraanil – kaart jääb seisma · puuduta paremal = edasi, vasakul = tagasi</div>
+    <canvas class="wr-konf"></canvas>`;
   document.body.appendChild(yld);
-  const $k = yld.querySelector('.wr-k'), $bg = yld.querySelector('.wr-bg'), $prog = yld.querySelector('.wr-prog i');
+  const $k = yld.querySelector('.wr-k'), $bg = yld.querySelector('.wr-bg'), $seg = yld.querySelector('.wr-seg');
+  const $laigud = yld.querySelectorAll('.wr-laik'), $konf = yld.querySelector('.wr-konf'), $aeg = yld.querySelector('.wr-aeg');
 
   function ava() {
     W = andmed() || W;
@@ -137,98 +199,137 @@
     i = 0;
     yld.classList.add('on');
     document.body.style.overflow = 'hidden';
-    naita(true);
+    naita();
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tiks);
   }
   function sulge() {
     yld.classList.remove('on');
     document.body.style.overflow = '';
+    cancelAnimationFrame(rafId);
     if (heli) heli.pause();
   }
   function mangi() {
     try {
-      if (!heli) { heli = new Audio(LUGU); heli.loop = true; heli.volume = 0.85; }
+      if (!heli) {
+        heli = new Audio(LUGU); heli.loop = true; heli.volume = 0.85;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          ctx = new AC();
+          const src = ctx.createMediaElementSource(heli);
+          anal = ctx.createAnalyser(); anal.fftSize = 256;
+          src.connect(anal); anal.connect(ctx.destination);
+          sagedus = new Uint8Array(anal.frequencyBinCount);
+        } catch (e) { ctx = null; anal = null; }
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
       if (!vaigista) heli.play().catch(() => { });
     } catch (e) { }
   }
 
-  /** Kaart: { bg, html(k), n (mitu sammu kaardi sees, nt auhinna avamine), s (praegune samm) } */
-  const kaart = (html, o) => Object.assign({ html: html, n: 0, s: 0 }, o || {});
+  // ---------------- KAARDID ----------------
+  /** Kaart: html(k) → string; o: { pt (peatükk), kestus, n (auhinna kohti), start, valik, arva, lopp, mina, onShow(el, k) } */
+  const kaart = (html, o) => Object.assign({ html: html, pt: 'intro', kestus: KESTUS, n: 0, s: 0 }, o || {});
 
   function ehita() {
     kaardid = [];
-    const A = W.aasta;
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">LakiLakid</div>
-      <h2 style="font-size:46px">WRAPPED</h2>
-      <div class="wr-suur" style="font-size:110px">${esc(A)}</div>
-      <div class="wr-tekst">Üks aasta, ${W.trenne} trenni ja liiga palju vaidlemist, kes oli vaba.</div>
-      <button class="wr-nupp" data-wr="alusta">▶ Alusta (heliga)</button></div>`, { start: true }));
+    const Y = W.aasta;
+    kaardid.push(kaart(() => `<div>
+      ${A('<img class="wr-logo" src="logo-pall.png" alt="">', 0)}
+      ${A('LakiLakid', .2, 'div', 'wr-ylem')}
+      <h2 style="font-size:50px;margin-top:6px">${S('WRAPPED', .35)}</h2>
+      ${A(esc(Y), .7, 'div', 'wr-suur')}
+      ${A(`${W.trenne} trenni. ${W.mange} mängu. Üks aasta.`, 1.1, 'div', 'wr-tekst')}
+      ${A('<button class="wr-nupp" data-wr="alusta">▶ Alusta (heli peale)</button>', 1.4)}</div>`, { start: true, kestus: 0 }));
 
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">${esc(A)} numbrites</div>
-      <div class="wr-suur">${W.trenne}</div><div class="wr-kesk">trenni</div>
-      <div class="wr-suur" style="margin-top:18px">${W.mange}</div><div class="wr-kesk">kirja pandud mängu</div>
-      <div class="wr-tekst">${W.pv.p} pühapäeva, ${W.pv.t} teisipäeva${W.pv.n ? ` ja ${W.pv.n} neljapäeva` : ''}.</div></div>`));
+    kaardid.push(kaart(() => `<div>
+      ${A(`${esc(Y)}. aastal tegime`, 0, 'div', 'wr-ylem')}
+      <div class="wr-suur">${C(W.trenne)}</div>
+      ${A('trenni', .4, 'div', 'wr-kesk')}
+      ${A(`${W.pv.p} pühapäeva · ${W.pv.t} teisipäeva${W.pv.n ? ` · ${W.pv.n} neljapäeva` : ''}`, 1.3, 'div', 'wr-vaike')}</div>`));
 
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">Kokku</div>
+    kaardid.push(kaart(() => `<div>
+      ${A('Ja mängisime', 0, 'div', 'wr-ylem')}
+      <div class="wr-suur">${C(W.mange)}</div>
+      ${A('mängu', .4, 'div', 'wr-kesk')}
+      ${A(`Hele <b>${W.heleW}</b> – <b>${W.tumeW}</b> Tume`, 1.2, 'div', 'wr-tekst')}
+      ${A(W.heleW === W.tumeW ? 'Täiesti viik. Uskumatu.' : W.heleW > W.tumeW ? 'Valge särk on õnnesärk. Vist.' : 'Tume pool võitis. Muidugi.', 1.6, 'div', 'wr-vaike')}</div>`));
+
+    kaardid.push(kaart(() => `<div>
+      ${A('Kokku', 0, 'div', 'wr-ylem')}
       <div class="wr-ruudud">
-        <div class="wr-ruut"><b>${W.mangijaid}</b><small>mängijat</small></div>
-        <div class="wr-ruut"><b>${W.riste}</b><small>risti</small></div>
-        <div class="wr-ruut"><b>${eur(W.rent)}</b><small>saalirenti</small></div>
-        <div class="wr-ruut"><b>${W.heleW}–${W.tumeW}</b><small>Hele – Tume</small></div>
+        ${A(`<b>${C(W.mangijaid)}</b><small>mängijat</small>`, .15, 'div', 'wr-ruut')}
+        ${A(`<b>${C(W.riste)}</b><small>risti</small>`, .3, 'div', 'wr-ruut')}
+        ${A(`<b>${C(W.rent, ' €')}</b><small>saalirenti</small>`, .45, 'div', 'wr-ruut')}
+        ${A(`<b>${W.rekord ? C(W.rekord.k) : '–'}</b><small>rekord trennis${W.rekord ? ' · ' + kp(W.rekord.v) : ''}</small>`, .6, 'div', 'wr-ruut')}
       </div>
-      ${W.rekord ? `<div class="wr-tekst" style="margin-top:18px">Rahvarohkeim trenn: <b>${W.rekord.k} inimest</b> (${kp(W.rekord.v)}).</div>` : ''}
-      ${W.paus ? `<div class="wr-vaike">Suvepaus: ${kp(W.paus.enne)} → ${kp(W.paus.parast)}. Keegi ei unustanud, kuidas visata (peaaegu).</div>` : ''}</div>`));
+      ${W.paus ? A(`Suvepaus kestis ${kp(W.paus.enne)} → ${kp(W.paus.parast)}. Keegi ei unustanud, kuidas visata. Peaaegu.`, 1.2, 'div', 'wr-vaike') : ''}</div>`));
 
     const nimed = Object.keys(W.isik).sort((a, b) => a.localeCompare(b, 'et'));
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">Sinu hooaeg</div>
-      <h2>Kes sa oled?</h2>
-      <div class="wr-tekst">Vali oma nimi ja vaatame, milline sinu ${esc(A)} oli.</div>
-      <select id="wrNimi"><option value="">– vali nimi –</option>${nimed.map(n => `<option${n === nimi ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-      <button class="wr-nupp" data-wr="nimi">Näita minu hooaega</button>
-      <button class="wr-nupp hall" data-wr="vahele">Jäta vahele → auhinnad</button></div>`, { valik: true }));
+    kaardid.push(kaart(() => `<div>
+      ${A('Sinu hooaeg', 0, 'div', 'wr-ylem')}
+      <h2>${S('Kes sa oled?', .15)}</h2>
+      ${A(`Vali oma nimi ja vaatame, milline sinu ${esc(Y)} oli.`, .5, 'div', 'wr-tekst')}
+      ${A(`<select id="wrNimi"><option value="">– vali nimi –</option>${nimed.map(n => `<option${n === nimi ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`, .7)}
+      ${A('<button class="wr-nupp" data-wr="nimi">Näita minu hooaega</button>', .85)}
+      ${A('<button class="wr-nupp hall" data-wr="vahele">Jäta vahele → auhinnad</button>', 1)}</div>`, { pt: 'sinu', valik: true, kestus: 0 }));
 
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ik">🏆</div>
-      <div class="wr-ylem" style="margin-top:14px">Ja nüüd…</div>
-      <h2>Aasta auhinnad</h2>
-      <div class="wr-tekst">Igas kategoorias TOP 5. Puuduta, et kohad ükshaaval avada – viiendast esimeseni.</div></div>`, { auhAlgus: true }));
+    kaardid.push(kaart(() => `<div>
+      <div class="wr-ik hupe">🏆</div>
+      ${A('Ja nüüd…', .5, 'div', 'wr-ylem')}
+      <h2>${S('Aasta auhinnad', .7)}</h2>
+      ${A('Igas kategoorias TOP 5. Kohad avanevad viiendast esimeseni.', 1.2, 'div', 'wr-tekst')}</div>`, { pt: 'auh', auhAlgus: true, kestus: 7000 }));
     let absurdVahe = false;
     W.auhinnad.forEach(a => {
       if (a.y === 'a' && !absurdVahe) {
         absurdVahe = true;
-        kaardid.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ik">🤡</div>
-          <h2 style="margin-top:14px">Absurdsed auhinnad</h2>
-          <div class="wr-tekst">Statistika ei valeta. Ta lihtsalt ütleb asju, mida keegi ei küsinud.</div></div>`));
+        kaardid.push(kaart(() => `<div>
+          <div class="wr-ik hupe">🤡</div>
+          <h2>${S('Absurdsed auhinnad', .5)}</h2>
+          ${A('Statistika ei valeta. Ta lihtsalt ütleb asju, mida keegi ei küsinud.', 1.1, 'div', 'wr-tekst')}</div>`, { pt: 'abs', kestus: 7000 }));
       }
-      kaardid.push(kaart(k => auhindHtml(a, k), { n: a.l.length }));
+      kaardid.push(kaart(k => auhindHtml(a, k), { pt: a.y === 'a' ? 'abs' : 'auh', n: a.l.length, kestus: 9000 }));
     });
-    kaardid.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ik">🏀</div>
-      <h2 style="margin-top:14px">Aitäh, ${esc(A)}!</h2>
-      <div class="wr-tekst">Uus hooaeg algab jaanuaris – tabel nullist, kõik jälle võrdsed. Peaaegu.</div>
-      <button class="wr-nupp" data-wr="uuesti">↺ Vaata uuesti</button>
-      <button class="wr-nupp hall" data-wr="sulge">Sulge</button></div>`));
-    kaardid.forEach((k, j) => { k.bg = TAUSTAD[j % TAUSTAD.length]; });
+    kaardid.push(kaart(() => `<div>
+      ${A('<img class="wr-logo" src="logo-pall.png" alt="">', 0)}
+      <h2>${S(`Aitäh, ${Y}!`, .3)}</h2>
+      ${A('Uus hooaeg algab jaanuaris – tabel nullist, kõik jälle võrdsed. Peaaegu.', .9, 'div', 'wr-tekst')}
+      ${A('<button class="wr-nupp" data-wr="uuesti">↺ Vaata uuesti</button>', 1.3)}
+      ${A('<button class="wr-nupp hall" data-wr="sulge">Sulge</button>', 1.45)}</div>`, { pt: 'lopp', lopp: true, kestus: 0 }));
+    varvid();
   }
+  function varvid() { kaardid.forEach((k, m) => { k.pal = PALETID[m % PALETID.length]; }); }
 
   function auhindHtml(a, k) {
-    const avatud = k.s;   // mitu kohta (lõpust alates) on avatud
     const L = a.l.length;
-    return `<div class="wr-anim">
-      <div style="display:flex;align-items:center;gap:14px"><div class="wr-ik" style="font-size:52px">${a.i}</div>
-        <div><div class="wr-ylem">${a.y === 'a' ? 'Absurdne auhind' : 'Aasta auhind'}</div><h2 style="margin:4px 0 0;font-size:28px">${esc(a.t)}</h2></div></div>
-      <div class="wr-tekst">${esc(a.k)}</div>
-      <div class="wr-list">${a.l.map((x, j) => {
-        const lahti = j >= L - avatud;
-        const mina = nimi && lahti && x.n.split(' + ').indexOf(nimi) >= 0;
-        const uus = lahti && j === L - avatud;
-        return `<div class="wr-rida k${x.k}${lahti ? ' lahti' : ' peidus'}${uus ? ' uus' : ''}${mina ? ' mina' : ''}" style="opacity:1;transform:none;animation-delay:0s">
-          <div class="nr">${x.k}</div><div class="nm"><b>${lahti ? esc(x.n) : '? ? ? ? ?'}</b><small>${lahti ? esc(x.s) : '…'}</small></div></div>`;
-      }).join('')}</div></div>`;
+    return `<div>
+      <div class="wr-ik hupe" style="font-size:72px">${a.i}</div>
+      ${A(a.y === 'a' ? 'Absurdne auhind' : 'Aasta auhind', .35, 'div', 'wr-ylem')}
+      <h2 style="font-size:32px">${S(a.t, .45)}</h2>
+      ${A(esc(a.k), .7, 'div', 'wr-vaike')}
+      ${A(`<div class="wr-list">${a.l.map((x, j) => {
+        const lahti = j >= L - k.s;
+        const mina = nimi && x.n.split(' + ').indexOf(nimi) >= 0;
+        return `<div class="wr-rida wk${x.k}${lahti ? ' lahti' : ' peidus'}${mina ? ' mina' : ''}" data-j="${j}">
+          <div class="nr">${x.k}</div><div class="nm"><b>${esc(x.n)}</b><small>${esc(x.s)}</small></div></div>`;
+      }).join('')}</div>`, .9)}</div>`;
+  }
+  /** Avab järgmise koha (alt üles). Viimasena 1. koht trummipõrina ja konfettidega. */
+  function avaKoht(k) {
+    const L = k.n;
+    if (k.s >= L) return;
+    k.s++;
+    const j = L - k.s;
+    const rida = $k.querySelector(`.wr-rida[data-j="${j}"]`);
+    if (rida) {
+      rida.classList.remove('peidus', 'trummel'); rida.classList.add('lahti', 'uus');
+      if (j === 0) { konfetid(); vibra([40, 60, 80]); } else vibra(15);
+      if (rida.classList.contains('mina') && j !== 0) konfetid(true);
+    }
+    const jargmine = $k.querySelector(`.wr-rida[data-j="${j - 1}"]`);
+    if (k.s === L - 1 && jargmine) { jargmine.classList.add('trummel'); k.jargmine = performance.now() + 2600; }
+    else k.jargmine = performance.now() + 1500;
+    if (k.s >= L) { aeg.algus = performance.now(); aeg.kulunud = 0; }
   }
 
   // ---------------- ISIKLIK ----------------
@@ -236,101 +337,124 @@
     const x = W.isik[n];
     if (!x) return [];
     const k = [];
-    const A = W.aasta;
-    k.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">${esc(n)}, sinu ${esc(A)}</div>
-      <div class="wr-suur">${x.t}</div><div class="wr-kesk">trenni</div>
-      <div class="wr-ruudud">
-        <div class="wr-ruut"><b>${x.g}</b><small>mängu</small></div>
-        <div class="wr-ruut"><b>${x.r}</b><small>risti</small></div>
-        <div class="wr-ruut" style="grid-column:1/-1"><b>${eur(x.eur)}</b><small>saalirenti makstud – aitäh, sponsor!</small></div>
-      </div></div>`));
-    k.push(kaart(() => `<div class="wr-anim">
-      <div class="wr-ylem">Edetabelis</div>
-      <div class="wr-suur">#${x.k}</div><div class="wr-kesk">${W.mangijaid} mängija seas</div>
-      <div class="wr-tekst" style="margin-top:16px">Käisid trennis rohkem kui <b>${x.yle}%</b> mängijatest.</div>
-      <div class="wr-vaike">${x.yle >= 80 ? 'Saal peaks sulle võtme andma.' : x.yle >= 50 ? 'Korralik püsikunde.' : 'Järgmisel aastal tihemini? 😉'}</div></div>`));
+    const Y = W.aasta;
+    const tais = x.t >= 5;
+    const mk = (html, o) => kaart(html, Object.assign({ pt: 'sinu', mina: true }, o || {}));
 
-    if (x.t >= 5) {
+    k.push(mk(() => `<div>
+      ${A(esc(n), 0, 'div', 'wr-ylem')}
+      <h2 style="font-size:44px">${S(`Sinu ${Y}`, .2)}</h2>
+      ${A('on siin. Teeme selle läbi.', .8, 'div', 'wr-tekst')}</div>`, { kestus: 7000 }));
+
+
+    k.push(mk(() => `<div>
+      ${A('Sa käisid', 0, 'div', 'wr-ylem')}
+      <div class="wr-suur">${C(x.t)}</div>
+      ${A('trennis', .3, 'div', 'wr-kesk')}
+      <div class="wr-ruudud">
+        ${A(`<b>${C(x.g)}</b><small>mängu</small>`, .9, 'div', 'wr-ruut')}
+        ${A(`<b>${C(x.r)}</b><small>risti</small>`, 1.05, 'div', 'wr-ruut')}
+      </div>
+      ${A(`…ja maksid saalirenti <b>${C(Math.round(x.eur), ' €')}</b>. Aitäh, sponsor! 💸`, 1.5, 'div', 'wr-tekst')}</div>`));
+
+    k.push(mk(() => `<div>
+      ${A('Edetabelis', 0, 'div', 'wr-ylem')}
+      <div class="wr-suur">${C(x.k, '', '#')}</div>
+      ${A(`${W.mangijaid} mängija seas`, .4, 'div', 'wr-kesk')}
+      ${A(`Käisid trennis rohkem kui <b>${C(x.yle, '%')}</b> mängijatest.`, 1.1, 'div', 'wr-tekst')}
+      ${A(x.yle >= 80 ? 'Saal peaks sulle võtme andma. 🔑' : x.yle >= 50 ? 'Korralik püsikunde.' : 'Järgmisel aastal tihemini? 😉', 1.6, 'div', 'wr-vaike')}</div>`));
+
+    if (tais) {
       if (x.kuud && Math.max.apply(null, x.kuud) > 0) {
         const max = Math.max.apply(null, x.kuud), pk = x.kuud.indexOf(max);
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Sinu parim kuu</div>
-          <h2 style="text-transform:capitalize">${KUUD[pk]}</h2>
-          <div class="wr-kesk">${max} risti</div>
-          <div class="wr-tulbad">${x.kuud.map((v, j) => `<div class="${j === pk ? 'parim' : ''}"><i style="height:${Math.max(2, v / max * 100)}%;animation-delay:${j * 0.05}s"></i><small>${KL[j]}</small></div>`).join('')}</div></div>`));
+        k.push(mk(() => `<div>
+          ${A('Sinu parim kuu oli', 0, 'div', 'wr-ylem')}
+          <h2 style="text-transform:capitalize;font-size:46px">${S(KUUD[pk], .2)}</h2>
+          ${A(`<b>${C(max)}</b> risti`, .5, 'div', 'wr-kesk')}
+          <div class="wr-tulbad">${x.kuud.map((v, j) => `<div class="${j === pk ? 'parim' : ''}"><i style="height:${Math.max(2, v / max * 100)}%;animation-delay:${.8 + j * 0.07}s"></i><small>${KL[j]}</small></div>`).join('')}</div></div>`));
       }
       if (x.elo && x.elo.p.length >= 3) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Elo teekond</div>
-          <div class="wr-suur" style="font-size:64px">${x.elo.a} → ${x.elo.l}</div>
-          <div class="wr-kesk">${x.elo.l - x.elo.a >= 0 ? '📈 ' : '📉 '}${mrk(x.elo.l - x.elo.a)} aastaga</div>
-          ${eloSvg(x.elo)}
-          <div class="wr-vaike">Tipp: <b>${x.elo.t.e}</b> (${kp(x.elo.t.v)})</div></div>`));
+        const d = x.elo.l - x.elo.a;
+        k.push(mk(() => `<div>
+          ${A('Elo teekond', 0, 'div', 'wr-ylem')}
+          <div class="wr-suur kesk">${C(x.elo.l)}</div>
+          ${A(`${d >= 0 ? '📈 +' : '📉 −'}${Math.abs(d)} aastaga (algus ${x.elo.a})`, .4, 'div', 'wr-kesk')}
+          ${A(eloSvg(x.elo), .6)}
+          ${A(`Tipp: <b>${x.elo.t.e}</b> (${kp(x.elo.t.v)})`, 2.4, 'div', 'wr-vaike')}</div>`, { kestus: 12000 }));
       }
       if (x.pp) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Sinu päev</div>
-          <h2>${kp(x.pp.v)}</h2>
-          <div class="wr-kesk">${x.pp.w}/${x.pp.g} võitu${x.pp.w === x.pp.g ? ' – puhas leht 🧹' : ''}</div>
-          ${x.mxW ? `<div class="wr-suur" style="margin-top:22px">W${x.mxW}</div><div class="wr-kesk">pikim võiduseeria</div>` : ''}</div>`));
+        k.push(mk(() => `<div>
+          ${A('Sinu päev', 0, 'div', 'wr-ylem')}
+          <h2 style="font-size:52px">${S(kp(x.pp.v), .15)}</h2>
+          ${A(`${x.pp.w}/${x.pp.g} võitu${x.pp.w === x.pp.g ? ' – puhas leht 🧹' : ''}`, .5, 'div', 'wr-kesk')}
+          ${x.mxW ? `<div class="wr-suur" style="margin-top:26px">W${C(x.mxW)}</div>${A('pikim võiduseeria', 1.2, 'div', 'wr-kesk')}` : ''}</div>`));
       }
       if (x.kaas) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Lemmikkaaslane</div>
-          <h2>${esc(x.kaas.n)}</h2>
-          <div class="wr-kesk">${x.kaas.g} mängu samas tiimis</div>
-          <div class="wr-suur" style="font-size:64px">${x.kaas.w}–${x.kaas.g - x.kaas.w}</div>
-          <div class="wr-tekst">${x.kaas.w > x.kaas.g - x.kaas.w ? 'Loos teadis, mida tegi.' : 'Loos pani teid kokku. Tulemused… vaidlevad vastu.'}</div></div>`));
+        k.push(mk(() => `<div>
+          ${A('Lemmikkaaslane', 0, 'div', 'wr-ylem')}
+          <h2 style="font-size:46px">${S(x.kaas.n, .15)}</h2>
+          ${A(`<b>${C(x.kaas.g)}</b> mängu samas tiimis`, .5, 'div', 'wr-kesk')}
+          <div class="wr-suur kesk" style="margin-top:18px">${C(x.kaas.w)}–${C(x.kaas.g - x.kaas.w)}</div>
+          ${A(x.kaas.w > x.kaas.g - x.kaas.w ? 'Loos teadis, mida tegi.' : 'Loos pani teid kokku. Tulemused… vaidlevad vastu.', 1.5, 'div', 'wr-tekst')}</div>`));
       }
       if (x.duoP || x.duoH) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Keemia</div>
-          ${x.duoP ? `<div class="wr-ruut" style="margin-top:14px"><small>💚 Parim partner</small><b>${esc(x.duoP.n)}</b>
-            <div class="wr-vaike" style="margin-top:4px">${x.duoP.w}/${x.duoP.g} koos · +${x.duoP.m}% üle ootuse</div></div>` : ''}
-          ${x.duoH ? `<div class="wr-ruut" style="margin-top:12px"><small>☠️ Toksiline suhe</small><b>${esc(x.duoH.n)}</b>
-            <div class="wr-vaike" style="margin-top:4px">${x.duoH.w}/${x.duoH.g} koos · ${Math.abs(x.duoH.m)}% alla ootuse</div></div>` : ''}
-          <div class="wr-vaike">Ootus = mida Elo järgi oleks pidanud juhtuma.</div></div>`));
+        k.push(mk(() => `<div>
+          ${A('Keemia', 0, 'div', 'wr-ylem')}
+          ${x.duoP ? A(`<small>💚 Parim partner</small><b style="font-size:30px">${esc(x.duoP.n)}</b>
+            <div class="wr-vaike" style="margin-top:4px">${x.duoP.w}/${x.duoP.g} koos · <b>+${x.duoP.m}%</b> üle ootuse</div>`, .3, 'div', 'wr-ruut') : ''}
+          <div style="height:12px"></div>
+          ${x.duoH ? A(`<small>☠️ Toksiline suhe</small><b style="font-size:30px">${esc(x.duoH.n)}</b>
+            <div class="wr-vaike" style="margin-top:4px">${x.duoH.w}/${x.duoH.g} koos · <b>${Math.abs(x.duoH.m)}%</b> alla ootuse</div>`, 1.1, 'div', 'wr-ruut') : ''}
+          ${A('Ootus = mida Elo järgi oleks pidanud juhtuma.', 1.7, 'div', 'wr-vaike')}</div>`));
       }
       if (x.riv || x.lem) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Vastased</div>
-          ${x.riv ? `<div class="wr-ruut" style="margin-top:14px"><small>😤 Rivaal</small><b>${esc(x.riv.n)}</b>
-            <div class="wr-vaike" style="margin-top:4px">võitsid ainult ${x.riv.w}/${x.riv.g} (${pc(x.riv.w, x.riv.g)})</div></div>` : ''}
-          ${x.lem ? `<div class="wr-ruut" style="margin-top:12px"><small>😈 Lemmikvastane</small><b>${esc(x.lem.n)}</b>
-            <div class="wr-vaike" style="margin-top:4px">võitsid ${x.lem.w}/${x.lem.g} (${pc(x.lem.w, x.lem.g)})</div></div>` : ''}</div>`));
+        k.push(mk(() => `<div>
+          ${A('Vastased', 0, 'div', 'wr-ylem')}
+          ${x.riv ? A(`<small>😤 Sinu rivaal</small><b style="font-size:30px">${esc(x.riv.n)}</b>
+            <div class="wr-vaike" style="margin-top:4px">võitsid ainult ${x.riv.w}/${x.riv.g} (${pc(x.riv.w, x.riv.g)})</div>`, .3, 'div', 'wr-ruut') : ''}
+          <div style="height:12px"></div>
+          ${x.lem ? A(`<small>😈 Lemmikvastane</small><b style="font-size:30px">${esc(x.lem.n)}</b>
+            <div class="wr-vaike" style="margin-top:4px">võitsid ${x.lem.w}/${x.lem.g} (${pc(x.lem.w, x.lem.g)})</div>`, 1.1, 'div', 'wr-ruut') : ''}</div>`));
       }
-      k.push(kaart(() => `<div class="wr-anim">
-        <div class="wr-ylem">Sinu auhinnad</div>
-        ${x.auh.length ? `<h2>${x.auh.length}× TOP 5</h2><div class="wr-list">${x.auh.slice(0, 6).map(a => `<div class="wr-rida k${a.k}">
-          <div class="nr">${a.k}</div><div class="nm"><b>${a.i} ${esc(a.t)}</b>${a.p ? `<small>${esc(a.p)}</small>` : ''}</div></div>`).join('')}</div>
-          ${x.auh.length > 6 ? `<div class="wr-vaike">…ja veel ${x.auh.length - 6}</div>` : ''}`
-          : `<h2>Seekord mitte</h2><div class="wr-tekst">TOP 5-sse ei jõudnud – aga järgmine hooaeg algab nullist.</div>`}</div>`));
+      k.push(mk(() => `<div>
+        ${A('Sinu auhinnad', 0, 'div', 'wr-ylem')}
+        ${x.auh.length ? `<div class="wr-suur kesk">${C(x.auh.length, '×')}</div>${A('TOP 5 kohta', .3, 'div', 'wr-kesk')}
+          <div class="wr-list">${x.auh.slice(0, 5).map((a, j) => A(`<div class="nr">${a.k}</div><div class="nm"><b>${a.i} ${esc(a.t)}</b>${a.p ? `<small>${esc(a.p)}</small>` : ''}</div>`,
+            .8 + j * .25, 'div', `wr-rida wk${a.k} lahti`)).join('')}</div>
+          ${x.auh.length > 5 ? A(`…ja veel ${x.auh.length - 5}`, 2.2, 'div', 'wr-vaike') : ''}`
+          : `<h2>${S('Seekord mitte', .2)}</h2>${A('TOP 5-sse ei jõudnud – aga järgmine hooaeg algab nullist.', .7, 'div', 'wr-tekst')}`}</div>`,
+        { kestus: 11000, onShow: () => { if (x.auh.some(a => a.k === 1)) setTimeout(() => konfetid(), 1100); } }));
       if (x.is) {
-        k.push(kaart(() => `<div class="wr-anim">
-          <div class="wr-ylem">Sinu hooaja isiksus</div>
-          <div class="wr-ik" style="font-size:110px;margin-top:10px">${x.is.i}</div>
-          <h2>Sa olid ${esc(x.is.t)}</h2>
-          <div class="wr-tekst">${esc(x.is.k)}</div>
-          <div class="wr-vaike">${x.is.koht}. koht selles kategoorias</div></div>`));
+        k.push(mk(() => `<div>
+          ${A('Sinu hooaja isiksus on…', 0, 'div', 'wr-ylem')}
+          <div class="wr-ik" data-isik style="font-size:130px;margin:22px 0 6px;opacity:0">${x.is.i}</div>
+          <h2 data-isik2 style="opacity:0">Sa olid ${esc(x.is.t)}</h2>
+          <div class="wr-tekst" data-isik2 style="opacity:0">${esc(x.is.k)}</div>
+          <div class="wr-vaike" data-isik2 style="opacity:0">${x.is.koht}. koht selles kategoorias</div></div>`,
+          { kestus: 11000, onShow: el => setTimeout(() => {
+            if (kaardid[i] && kaardid[i].isik !== true) return;
+            const ik = el.querySelector('[data-isik]'); if (!ik) return;
+            ik.style.opacity = 1; ik.classList.add('hupe');
+            el.querySelectorAll('[data-isik2]').forEach((e, j) => { e.style.opacity = ''; e.classList.add('a'); e.style.animationDelay = (.5 + j * .2) + 's'; });
+            konfetid(); vibra([30, 50, 30]);
+          }, 1600), isik: true }));
       }
     }
     // Kokkuvõtte kaart (screenshot)
-    k.push(kaart(() => `<div class="wr-anim"><div class="wr-kokku">
-      <div class="lakid">LAKILAKID WRAPPED ${esc(A)}</div>
-      <h3 style="margin-top:10px">${esc(n)}</h3>
+    k.push(mk(() => `<div>${A(`<div class="wr-kokku">
+      <div class="lakid">LAKILAKID WRAPPED ${esc(Y)}</div>
+      <h3>${esc(n)}</h3>
       <div class="wr-ruudud" style="margin-top:14px">
         <div class="wr-ruut"><b>#${x.k}</b><small>edetabelis</small></div>
         <div class="wr-ruut"><b>${x.t}</b><small>trenni</small></div>
         <div class="wr-ruut"><b>${x.r}</b><small>risti</small></div>
         <div class="wr-ruut"><b>${pc(x.w, x.g)}</b><small>võidu %</small></div>
         ${x.elo ? `<div class="wr-ruut"><b>${x.elo.l}</b><small>Elo</small></div>` : ''}
-        ${x.kaas ? `<div class="wr-ruut"><b style="font-size:19px">${esc(x.kaas.n)}</b><small>lemmikkaaslane</small></div>` : ''}
+        ${x.kaas ? `<div class="wr-ruut"><b style="font-size:20px">${esc(x.kaas.n)}</b><small>lemmikkaaslane</small></div>` : ''}
       </div>
       ${x.is ? `<div class="wr-tekst" style="margin-top:14px">${x.is.i} <b>${esc(x.is.t)}</b></div>` : ''}
       ${x.auh.length ? `<div class="wr-vaike">${x.auh.map(a => a.i).join(' ')}</div>` : ''}
-    </div><div class="wr-vaike" style="text-align:center">📸 Tee screenshot ja saada gruppi</div></div>`));
-    k.forEach(c => { c.mina = true; });
+    </div>`, 0)}${A('📸 Tee screenshot ja saada gruppi', .8, 'div', 'wr-vaike')}</div>`, { kestus: 0, kokku: true }));
     return k;
   }
 
@@ -343,57 +467,189 @@
     const tj = ys.indexOf(Math.max.apply(null, ys));
     return `<svg class="wr-elo" viewBox="0 0 ${Wd} ${H}">
       <line x1="0" x2="${Wd}" y1="${y(1000)}" y2="${y(1000)}" stroke="rgba(255,255,255,.35)" stroke-dasharray="4 5"/>
-      <path class="joon" d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${x(tj)}" cy="${y(ys[tj])}" r="5" fill="#ffd700"/></svg>`;
+      <path class="joon" d="${d}" fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${x(tj)}" cy="${y(ys[tj])}" r="6" fill="#ffd700"/></svg>`;
   }
 
-  // ---------------- NAVIGEERIMINE ----------------
-  function naita(anim) {
+  // ---------------- ANIMATSIOONID ----------------
+  function loendurid(el) {
+    el.querySelectorAll('[data-c]').forEach(e => {
+      const sihtV = Number(e.dataset.c), lopp = e.dataset.e || '', algus = e.dataset.a || '', kom = Number(e.dataset.k) || 0;
+      const t0 = performance.now(), kestus = Math.min(1800, 700 + Math.abs(sihtV) * 6);
+      const samm = t => {
+        const q = Math.min(1, Math.max(0, (t - t0) / kestus)), v = sihtV * (1 - Math.pow(1 - q, 4));
+        e.textContent = algus + v.toFixed(kom) + lopp;
+        if (q < 1 && yld.classList.contains('on')) requestAnimationFrame(samm);
+        else e.textContent = algus + sihtV.toFixed(kom) + lopp;
+      };
+      requestAnimationFrame(samm);
+    });
+  }
+
+  function konfetid(kuld) {
+    const c = $konf, g = c.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    const varvid = kuld ? ['#ffffff', '#ffd700', '#fff3a0'] : ['#ffd700', '#ff9900', '#e8336e', '#8dc63f', '#00b4d8', '#ffffff', '#c77dff'];
+    const osad = Array.from({ length: 140 }, () => ({
+      x: c.width / 2 + (Math.random() - .5) * c.width * .3, y: c.height * .45,
+      vx: (Math.random() - .5) * 18 * dpr, vy: (-Math.random() * 16 - 6) * dpr,
+      r: (4 + Math.random() * 6) * dpr, a: Math.random() * 6, va: (Math.random() - .5) * .4,
+      v: varvid[Math.floor(Math.random() * varvid.length)]
+    }));
+    const t0 = performance.now();
+    const joonista = t => {
+      const q = (t - t0) / 2600;
+      g.clearRect(0, 0, c.width, c.height);
+      if (q >= 1) return;
+      osad.forEach(o => {
+        o.vy += .45 * dpr; o.vx *= .985; o.x += o.vx; o.y += o.vy; o.a += o.va;
+        g.save(); g.translate(o.x, o.y); g.rotate(o.a); g.globalAlpha = 1 - q;
+        g.fillStyle = o.v; g.fillRect(-o.r / 2, -o.r / 4, o.r, o.r / 2); g.restore();
+      });
+      requestAnimationFrame(joonista);
+    };
+    requestAnimationFrame(joonista);
+  }
+
+  // ---------------- NÄITAMINE JA AEG ----------------
+  let $taitub = null;
+  function segmendid() {
     const k = kaardid[i];
-    $bg.style.background = k.bg;
+    const pt = kaardid.filter(x => x.pt === k.pt);
+    const j = pt.indexOf(k);
+    $seg.innerHTML = pt.map((x, m) => `<span><i style="width:${m < j ? 100 : 0}%"></i></span>`).join('');
+    return $seg.querySelectorAll('span i')[j];
+  }
+  function naita() {
+    const k = kaardid[i];
+    const pal = k.pal || PALETID[0];
+    $bg.style.backgroundColor = pal[0];
+    $laigud.forEach((l, m) => { l.style.backgroundColor = pal[m + 1]; });
+    if (k.n) { k.s = 0; k.jargmine = performance.now() + 2600; }
+    if (k.arva) k.vastatud = false;
+    yld.scrollTop = 0; yld.scrollLeft = 0;
+    try { if (document.activeElement && yld.contains(document.activeElement)) document.activeElement.blur(); } catch (e) { }
+    $k.classList.add('sisse');
     $k.innerHTML = k.html(k);
-    if (!anim) $k.querySelectorAll('.wr-anim>*').forEach(e => { e.style.animation = 'none'; e.style.opacity = 1; e.style.transform = 'none'; });
-    $prog.style.width = Math.round((i + 1) / kaardid.length * 100) + '%';
+    void $k.offsetWidth;
+    $k.classList.remove('sisse');
+    loendurid($k);
+    if (k.onShow) k.onShow($k, k);
+    $taitub = segmendid();
+    aeg = { algus: performance.now(), kulunud: 0, paus: false };
+    yld.classList.remove('pausil');
     yld.querySelector('[data-wr="heli"]').textContent = vaigista ? '🔇' : '🔊';
-    yld.querySelector('.wr-vihje').style.display = k.start || k.valik ? 'none' : '';
+    yld.querySelector('.wr-vihje').style.display = k.start || k.valik || k.arva || k.lopp || k.kokku ? 'none' : '';
+  }
+  function kaardiKestus(k) {
+    if (k.arva) return k.vastatud ? 4500 : 0;
+    if (k.n && k.s < k.n) return 0;        // auhind veel avamata
+    return k.kestus;
+  }
+  function tiks(t) {
+    if (!yld.classList.contains('on')) return;
+    const k = kaardid[i];
+    // Rütm: madalad sagedused → --beat (taust ja suured numbrid pulseerivad)
+    if (anal && heli && !heli.paused) {
+      anal.getByteFrequencyData(sagedus);
+      let s = 0; for (let j = 1; j < 8; j++) s += sagedus[j];
+      yld.style.setProperty('--beat', Math.max(0, (s / 7 - 140) / 115).toFixed(3));
+    }
+    if (!aeg.paus) {
+      if (k.n && k.s < k.n && t >= k.jargmine) avaKoht(k);
+      const kestus = kaardiKestus(k);
+      if (!kestus) $aeg.textContent = '';
+      if (kestus) {
+        const q = Math.min(1, (aeg.kulunud + t - aeg.algus) / kestus);
+        if ($taitub) $taitub.style.width = (q * 100) + '%';
+        $aeg.textContent = Math.max(0, Math.ceil((1 - q) * kestus / 1000)) + ' s';
+        if (q >= 1 && i < kaardid.length - 1) { i++; naita(); }
+      }
+    }
+    rafId = requestAnimationFrame(tiks);
+  }
+  function paus(jah) {
+    if (jah === aeg.paus) return;
+    const t = performance.now();
+    if (jah) { aeg.kulunud += t - aeg.algus; aeg.paus = true; yld.classList.add('pausil'); if (heli) heli.volume = 0.35; }
+    else {
+      aeg.algus = t; aeg.paus = false; yld.classList.remove('pausil'); if (heli) heli.volume = 0.85;
+      const k = kaardid[i]; if (k.n && k.s < k.n) k.jargmine = t + 500;
+    }
   }
   function edasi() {
     const k = kaardid[i];
-    if (k.start) { mangi(); }
-    if (k.valik) return;   // nimevalikul tuleb nuppu vajutada
-    if (k.s < k.n) { k.s++; naita(false); return; }
-    if (i < kaardid.length - 1) { i++; naita(true); }
+    if (k.start) { mangi(); i = 1; naita(); return; }
+    if (k.valik || k.lopp) return;
+    if (k.arva && !k.vastatud) return;
+    if (k.n && k.s < k.n) { avaKoht(k); return; }
+    if (i < kaardid.length - 1) { i++; naita(); }
   }
   function tagasi() {
-    if (i > 0) { i--; naita(true); }
+    if (i > 0) { i--; naita(); }
   }
   function valiNimi(n) {
     nimi = n;
     try { localStorage.setItem(NIMI_KEY, n); } catch (e) { }
-    // vanad isiklikud kaardid välja, uued nimevaliku järele
     kaardid = kaardid.filter(c => !c.mina);
     const j = kaardid.findIndex(c => c.valik);
-    const uued = isiklikud(n);
-    kaardid.splice.apply(kaardid, [j + 1, 0].concat(uued));
-    kaardid.forEach((k, m) => { k.bg = TAUSTAD[m % TAUSTAD.length]; });
+    kaardid.splice.apply(kaardid, [j + 1, 0].concat(isiklikud(n)));
+    varvid();
     i = j + 1;
-    naita(true);
+    naita();
   }
+  function arva(b) {
+    const k = kaardid[i];
+    if (k.vastatud) return;
+    k.vastatud = true;
+    const oige = b.dataset.v === b.dataset.o;
+    $k.querySelectorAll('[data-wr="arva"]').forEach(x => {
+      if (x.dataset.v === x.dataset.o) x.classList.add('oige');
+      else if (x === b) x.classList.add('vale');
+      else x.classList.add('hall');
+    });
+    const v = $k.querySelector('[data-vastus]');
+    if (v) {
+      v.innerHTML = oige ? '<b>Õige! 🎯</b> Sa tunned ennast.' : `<b>Mööda!</b> Õige vastus: <b>${esc(b.dataset.o)}</b>`;
+      v.parentNode.classList.add('on');
+    }
+    if (oige) { konfetid(); vibra([20, 40, 20]); } else vibra(120);
+    aeg.algus = performance.now(); aeg.kulunud = 0;
+  }
+
+  // ---------------- PUUDUTUSED ----------------
+  let vajutus = null;
+  const interaktiivne = e => e.target.closest('[data-wr], select, button, option');
+  yld.addEventListener('pointerdown', e => {
+    if (interaktiivne(e)) return;
+    vajutus = { x: e.clientX, hoitud: false };
+    vajutus.taimer = setTimeout(() => { if (vajutus) { vajutus.hoitud = true; paus(true); } }, 230);
+  });
+  const lahti = e => {
+    if (!vajutus) return;
+    clearTimeout(vajutus.taimer);
+    const v = vajutus; vajutus = null;
+    if (v.hoitud) { paus(false); return; }
+    if (e.type === 'pointercancel') return;
+    if (v.x < innerWidth * 0.3) tagasi(); else edasi();
+  };
+  yld.addEventListener('pointerup', lahti);
+  yld.addEventListener('pointercancel', lahti);
+  yld.addEventListener('contextmenu', e => e.preventDefault());
+  yld.addEventListener('scroll', () => { yld.scrollTop = 0; yld.scrollLeft = 0; });
 
   yld.addEventListener('click', e => {
     const b = e.target.closest('[data-wr]');
-    if (b) {
-      const a = b.dataset.wr;
-      if (a === 'sulge') return sulge();
-      if (a === 'heli') { vaigista = !vaigista; if (heli) { if (vaigista) heli.pause(); else heli.play().catch(() => { }); } b.textContent = vaigista ? '🔇' : '🔊'; return; }
-      if (a === 'alusta') { mangi(); i = 1; naita(true); return; }
-      if (a === 'nimi') { const v = document.getElementById('wrNimi').value; if (!v) return; return valiNimi(v); }
-      if (a === 'vahele') { kaardid = kaardid.filter(c => !c.mina); i = kaardid.findIndex(c => c.auhAlgus); naita(true); return; }
-      if (a === 'uuesti') { ehita(); i = 1; naita(true); return; }
-      return;
-    }
-    if (e.target.closest('select')) return;
-    if (e.clientX < window.innerWidth * 0.3) tagasi(); else edasi();
+    if (!b) return;
+    const a = b.dataset.wr;
+    if (a === 'sulge') return sulge();
+    if (a === 'heli') { vaigista = !vaigista; if (heli) { if (vaigista) heli.pause(); else heli.play().catch(() => { }); } b.textContent = vaigista ? '🔇' : '🔊'; return; }
+    if (a === 'alusta') { mangi(); i = 1; naita(); return; }
+    if (a === 'nimi') { const v = document.getElementById('wrNimi').value; if (!v) return; return valiNimi(v); }
+    if (a === 'vahele') { kaardid = kaardid.filter(c => !c.mina); varvid(); i = kaardid.findIndex(c => c.auhAlgus); naita(); return; }
+    if (a === 'uuesti') { ehita(); i = 1; naita(); return; }
+    if (a === 'arva') return arva(b);
   });
   document.addEventListener('keydown', e => {
     if (!yld.classList.contains('on')) return;
@@ -401,5 +657,6 @@
     else if (e.key === 'ArrowLeft') tagasi();
     else if (e.key === 'Escape') sulge();
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && yld.classList.contains('on')) paus(true); });
   window.lakiWrapped = ava;
 })();
